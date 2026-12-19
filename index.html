@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d19">
+<title>CAMPUSPASS — Event Operations</title>
+
+<!-- Real QR generation and camera scanning libraries. -->
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+<style>
+:root{color-scheme:dark;--bg:#080d19;--line:#26344b;--muted:#94a3b8;--text:#edf3ff;--blue:#6f9fff;--green:#5be0aa}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 12% -10%,#1a2b53 0,transparent 38%),radial-gradient(ellipse at 100% 12%,#24173e 0,transparent 30%),var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.shell{min-height:100vh;display:grid;grid-template-columns:240px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;padding:23px 15px;background:#080d19e8;border-right:1px solid #ffffff12;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px}
+.logo{width:39px;height:39px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#428cff,#9c64ff);font-size:20px}
+.brand strong{letter-spacing:.13em;font-size:13px}.brand small{display:block;color:#8493aa;font-size:10px}
+.nav-label{color:#687891;text-transform:uppercase;letter-spacing:.15em;font-size:10px;padding:0 11px;margin-bottom:-14px}
+nav{display:grid;gap:6px}
+nav button{display:flex;gap:11px;text-align:left;padding:11px 12px;border:1px solid transparent;border-radius:11px;background:transparent;color:#a4b1c7}
+nav button:hover,nav button.active{color:white;background:linear-gradient(100deg,#1b2b4a,#171a31);border-color:#344568}
+.side-note{margin-top:auto;padding:13px;border:1px solid var(--line);border-radius:13px;background:#101829;color:#aab8ce;font-size:11px}
+.side-note strong{display:block;color:#edf3ff;margin-bottom:5px}
+main{min-width:0;padding:27px clamp(16px,3vw,42px) 50px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:24px}
+.eyebrow{font-size:10px;color:#8594ad;letter-spacing:.15em;text-transform:uppercase}
+h1{font-size:25px;margin:5px 0 0}.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #2b3850;border-radius:99px;padding:7px 10px;background:#111a2a;color:#bac7da;font-size:12px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green)}.dot.off{background:#ffc65f}
+.button{border:1px solid #354561;background:#18243a;color:#eaf0ff;border-radius:10px;padding:9px 13px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.button:hover{border-color:#7895c9;background:#202f4b}.button.primary{border:0;background:linear-gradient(110deg,#397ff2,#8059e8);color:white}
+.button.danger{background:#321d2a;border-color:#643348;color:#ffb4c0}.button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;gap:15px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:17px}
+.card{padding:17px;border:1px solid #879dc429;border-radius:16px;background:linear-gradient(145deg,#121c2fee,#0d1422ee);box-shadow:0 16px 50px #0002}
+.stat-label{display:flex;justify-content:space-between;align-items:center;color:#a7b4c8;font-size:12px}
+.stat-icon{width:32px;height:32px;border-radius:10px;background:#26385b;color:#9abaff;display:grid;place-items:center}
+.stat-value{font-size:27px;font-weight:750;margin-top:12px}.stat-sub,.muted{color:#8796ac}.stat-sub{font-size:11px}
+.columns{grid-template-columns:minmax(0,1.45fr) minmax(270px,.85fr)}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+h2{font-size:15px;margin:0}.small{font-size:12px}.page{display:none}.page.active{display:block}
+.workshop-list{display:grid;gap:12px}.workshop-row{padding:12px;border:1px solid #202d43;border-radius:12px;background:#0e1727}
+.workshop-title,.workshop-foot{display:flex;justify-content:space-between;gap:10px}.workshop-title{margin-bottom:9px}
+.track{height:6px;border-radius:20px;overflow:hidden;background:#202a3c}.fill{height:100%;background:linear-gradient(90deg,#4f8fff,#a16dff);border-radius:20px}
+.workshop-foot{font-size:11px;color:#8998af;margin-top:8px}
+.activity{display:grid;gap:12px}.activity-row{display:flex;gap:10px;padding-bottom:11px;border-bottom:1px solid #202a3a}
+.activity-icon{width:28px;height:28px;flex:none;border-radius:9px;background:#14332f;color:#62e0b1;display:grid;place-items:center}
+.activity-row strong{display:block;font-size:12px}.activity-row small{color:#8795aa}
+.notice{border:1px solid #35445e;background:#121d30;border-radius:12px;padding:12px 14px;color:#b1bfd3;font-size:12px}
+.notice.warning{border-color:#65522f;background:#292317;color:#f1d28c}
+.form-card{max-width:800px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:grid;gap:6px}.field.full{grid-column:1/-1}
+label{font-size:12px;color:#aebbd0}
+input,select{width:100%;border:1px solid #2b3850;background:#0a1220;color:#f0f4ff;border-radius:10px;padding:11px 12px;outline:none}
+input:focus,select:focus{border-color:#729aff}input::placeholder{color:#64738b}
+.form-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:17px}.hint{font-size:11px;color:#8291a8}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:13px}.toolbar input{max-width:270px}.toolbar select{max-width:220px}
+.table-wrap{overflow:auto;border:1px solid #202b40;border-radius:13px}
+table{border-collapse:collapse;width:100%;min-width:700px}th,td{text-align:left;padding:11px 13px;border-bottom:1px solid #202b40}
+th{background:#101929;color:#8b9ab0;font-size:11px}td{font-size:12px;color:#d6deec}
+.badge{font-size:10px;border:1px solid #35435a;border-radius:99px;padding:4px 8px;color:#afbdd1;white-space:nowrap}
+.badge.green{border-color:#246851;background:#12362b;color:#79e4b8}.badge.yellow{border-color:#715b2c;background:#382e19;color:#f6d27c}.badge.blue{border-color:#334e83;background:#192a4b;color:#9dbbff}
+.empty{text-align:center;color:#8594aa;padding:24px}
+.pass{max-width:440px;margin:10px auto;border:1px solid #40557d;border-radius:19px;padding:20px;background:linear-gradient(145deg,#121f39,#17142d);text-align:center}
+.pass-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #33415b;padding-bottom:12px}
+.pass-logo{font-weight:800;letter-spacing:.15em}.pass-logo span{color:#83aaff}
+.pass-workshop{font-size:19px;font-weight:700;margin:20px 0 3px}.pass-name{color:#c5d0e2;font-size:15px}
+.pass-data{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:18px 0;text-align:left}
+.pass-data small{display:block;color:#8392aa;font-size:10px;text-transform:uppercase}
+.pass-data strong{display:block;font-size:12px;margin-top:3px;overflow-wrap:anywhere}
+.qr{background:white;border-radius:11px;padding:8px;width:166px;min-height:166px;margin:auto;display:grid;place-items:center}
+.qr img{max-width:150px}.pass-foot{display:flex;justify-content:space-between;align-items:center;margin-top:13px;font-size:10px}
+.result{display:none;text-align:center;border-radius:14px;padding:20px;margin-top:14px}
+.result.show{display:block}.result.success{border:1px solid #257451;background:#103025}.result.error{border:1px solid #783848;background:#321b27}
+.result h2{font-size:20px;margin:8px 0 3px}.result.success h2{color:#7df0b7}.result.error h2{color:#ff93a5}
+.scanner-layout{display:grid;grid-template-columns:1fr 1fr;gap:15px}#reader{min-height:220px;background:#080d16;border-radius:12px;overflow:hidden}
+.toast-wrap{position:fixed;right:18px;top:18px;z-index:20;display:grid;gap:8px}
+.toast{max-width:350px;padding:11px 14px;border-radius:11px;background:#18243a;border:1px solid #455a7d;box-shadow:0 12px 35px #0008}
+.toast.error{border-color:#8a4051;background:#321c26}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.shell{grid-template-columns:1fr}aside{position:sticky;height:auto;z-index:5;padding:11px 12px;display:block;backdrop-filter:blur(15px);border-right:0;border-bottom:1px solid #26334a}.brand{margin-bottom:10px}.side-note,.nav-label{display:none}nav{display:flex;overflow:auto;gap:4px}nav button{white-space:nowrap;padding:8px 10px;font-size:12px}main{padding:19px 13px 35px}.columns,.scanner-layout{grid-template-columns:1fr}.topbar{align-items:flex-start}}
+@media(max-width:500px){.topbar{display:block}.actions{margin-top:12px}h1{font-size:22px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.toolbar input,.toolbar select{max-width:none;flex:1 1 100%}.card{padding:14px}.stats{gap:9px}.stat-value{font-size:23px}}
+@media print{body *{visibility:hidden!important}#printArea,#printArea *{visibility:visible!important}#printArea{display:block!important;position:absolute;inset:0;background:white;color:#111}.pass{color:#111;background:white;border:1px solid #777}.pass *{color:#111!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div class="brand"><div class="logo">⌁</div><div><strong>CAMPUSPASS</strong><small>SMART EVENT OPERATIONS</small></div></div>
+  <div class="nav-label">Workspace</div>
+  <nav id="nav">
+    <button class="active" data-page="dashboard">◫ &nbsp; Dashboard</button>
+    <button data-page="register">＋ &nbsp; Registration</button>
+    <button data-page="checkin">▦ &nbsp; QR Check-in</button>
+    <button data-page="students">♙ &nbsp; Students</button>
+    <button data-page="workshops">▤ &nbsp; Workshops</button>
+    <button data-page="admin">⚙ &nbsp; Admin & Data</button>
+  </nav>
+  <div class="side-note"><strong>◈ Local-first security</strong>Records persist in this browser. Offline devices do not share check-in records.</div>
+</aside>
+<main>
+<header class="topbar">
+  <div><div class="eyebrow">CAMPUS FEST · OPERATIONS CONSOLE</div><h1 id="pageTitle">Dashboard</h1></div>
+  <div class="actions"><span class="pill"><i class="dot" id="networkDot"></i><span id="networkText">Online</span></span><span class="pill">☁ <span id="pendingCount">0 pending</span></span></div>
+</header>
+
+<section class="page active" id="page-dashboard">
+  <div class="grid stats">
+    <article class="card"><div class="stat-label">Registered students <span class="stat-icon">♙</span></div><div class="stat-value" id="statStudents">0</div><div class="stat-sub">Local registrations</div></article>
+    <article class="card"><div class="stat-label">Passes generated <span class="stat-icon">▣</span></div><div class="stat-value" id="statPasses">0</div><div class="stat-sub">Unique event passes</div></article>
+    <article class="card"><div class="stat-label">Successful check-ins <span class="stat-icon">✓</span></div><div class="stat-value" id="statCheckins">0</div><div class="stat-sub">Recorded on this device</div></article>
+    <article class="card"><div class="stat-label">Remaining students <span class="stat-icon">◷</span></div><div class="stat-value" id="statRemaining">0</div><div class="stat-sub">Not checked in yet</div></article>
+  </div>
+  <div class="grid columns">
+    <article class="card"><div class="section-head"><div><h2>Workshop capacity</h2><div class="muted small">Live local registrations</div></div><button class="button" data-goto="workshops">View workshops →</button></div><div class="workshop-list" id="dashboardWorkshops"></div></article>
+    <article class="card"><div class="section-head"><div><h2>Recent check-ins</h2><div class="muted small">Latest recorded activity</div></div><span class="muted">◷</span></div><div class="activity" id="recentActivity"></div></article>
+  </div>
+  <div class="notice warning" style="margin-top:15px"><strong>Offline scope:</strong> data remains on this device until a backend is configured and acknowledges sync.</div>
+</section>
+
+<section class="page" id="page-register">
+  <article class="card form-card">
+    <div class="section-head"><div><h2>Register a student</h2><div class="muted small">Details are saved locally in IndexedDB.</div></div><span class="badge blue">QR pass</span></div>
+    <form id="registrationForm"><div class="form-grid">
+      <div class="field"><label for="name">Student full name</label><input id="name" required minlength="2" maxlength="80" placeholder="e.g. Aisha Rao"></div>
+      <div class="field"><label for="usn">Student ID</label><input id="usn" required minlength="3" maxlength="30" placeholder="e.g. 2SD23CS001"></div>
+      <div class="field"><label for="email">Email address</label><input id="email" type="email" required maxlength="120" placeholder="student@college.edu"></div>
+      <div class="field"><label for="department">Department</label><input id="department" required minlength="2" maxlength="60" placeholder="e.g. Computer Science"></div>
+      <div class="field full"><label for="workshop">Selected workshop</label><select id="workshop" required></select><div class="hint" id="capacityHint"></div></div>
+    </div><div class="form-actions"><button class="button" type="reset">Clear</button><button class="button primary" type="submit">▣ Register & generate pass</button></div></form>
+  </article>
+  <article class="card" id="newPassCard" style="display:none;margin-top:15px"><div class="section-head"><div><h2>Pass generated</h2><div class="muted small">Save or print this pass.</div></div></div><div id="newPassHost"></div></article>
+</section>
+
+<section class="page" id="page-checkin">
+  <div class="scanner-layout">
+    <article class="card"><div class="section-head"><div><h2>QR check-in scanner</h2><div class="muted small">Camera requires HTTPS or localhost.</div></div><span class="badge blue">Local verification</span></div>
+      <div id="reader"></div><div style="display:flex;gap:8px;margin-top:11px"><button class="button primary" id="startScanner">▦ Start camera</button><button class="button" id="stopScanner" disabled>Stop</button></div>
+      <div class="notice" style="margin-top:12px">Camera unavailable? Enter the pass ID manually.</div>
+    </article>
+    <article class="card"><div class="section-head"><div><h2>Manual verification</h2><div class="muted small">Use the ID printed on the pass.</div></div></div>
+      <form id="manualForm"><div class="field"><label for="manualPassId">Pass ID</label><input id="manualPassId" required placeholder="CP-..."></div><button class="button primary" style="width:100%;margin-top:11px">✓ Verify & check in</button></form>
+      <div id="checkinResult" class="result"></div>
+    </article>
+  </div>
+</section>
+
+<section class="page" id="page-students">
+ <article class="card"><div class="section-head"><div><h2>Student management</h2><div class="muted small">Search, view passes, or export CSV.</div></div><button class="button" id="exportStudents">↓ Export CSV</button></div>
+ <div class="toolbar"><input id="studentSearch" placeholder="Search name or student ID"><select id="filterWorkshop"><option value="">All workshops</option></select><select id="filterStatus"><option value="">All statuses</option><option>REGISTERED</option><option>CHECKED IN</option></select></div>
+ <div class="table-wrap"><table><thead><tr><th>Student</th><th>Student ID</th><th>Workshop</th><th>Status</th><th>Actions</th></tr></thead><tbody id="studentsTable"></tbody></table></div></article>
+</section>
+
+<section class="page" id="page-workshops"><div class="section-head"><div><h2>Workshop management</h2><div class="muted small">Seat availability and attendance.</div></div><span class="pill">500 total seats</span></div><div class="grid" id="workshopCards" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))"></div></section>
+
+<section class="page" id="page-admin">
+ <div class="grid columns">
+  <article class="card"><div class="section-head"><div><h2>Data & administration</h2><div class="muted small">Export or reset this browser’s data.</div></div></div>
+    <div class="grid"><button class="button" id="adminExport">↓ Export students CSV</button><button class="button danger" id="resetData">⌫ Reset local data</button></div>
+    <div class="notice warning" style="margin-top:13px">Reset permanently deletes registrations and check-ins saved in this browser.</div>
+  </article>
+  <article class="card"><div class="section-head"><div><h2>Sync & assistant</h2><div class="muted small">Optional backend connection</div></div></div>
+    <div class="field"><label for="backendUrl">Backend base URL</label><input id="backendUrl" type="url" placeholder="https://your-backend.example"></div>
+    <button class="button primary" id="syncNow" style="margin-top:10px">Sync pending records</button>
+    <div class="field" style="margin-top:14px"><label for="aiQuestion">Optional AI assistant question</label><input id="aiQuestion" maxlength="500" placeholder="Ask about event operations"></div>
+    <button class="button" id="askAssistant" style="margin-top:9px">Ask assistant</button>
+    <div class="notice" id="assistantAnswer" style="margin-top:10px" aria-live="polite"></div>
+    <div class="notice" id="syncStatus" style="margin-top:10px"></div>
+  </article>
+ </div>
+ <article class="card" style="margin-top:15px"><div class="section-head"><div><h2>Check-in history</h2><div class="muted small">Pending means no server acknowledgement yet.</div></div></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Student / Pass</th><th>Workshop</th><th>Source</th><th>Status</th></tr></thead><tbody id="eventsTable"></tbody></table></div></article>
+</section>
+</main></div>
+<div class="toast-wrap" id="toastWrap"></div><div id="printArea" style="display:none"></div>
+
+<script>
+"use strict";
+
+const DB_NAME="campuspass-v2",DB_VERSION=1,STUDENTS="students",EVENTS="events";
+const WORKSHOPS=[
+ {id:"ai-ml",name:"AI & Machine Learning",capacity:125},
+ {id:"robotics",name:"Robotics & Automation",capacity:125},
+ {id:"web-dev",name:"Web Development",capacity:125},
+ {id:"cybersecurity",name:"Cybersecurity",capacity:125}
+];
+const $=id=>document.getElementById(id);
+let db=null,scanner=null,lastScan="";
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const workshop=id=>WORKSHOPS.find(w=>w.id===id);
+const workshopName=id=>workshop(id)?.name||"Unknown workshop";
+const dateText=d=>d?new Date(d).toLocaleString():"—";
+
+function notify(message,error=false){
+ const el=document.createElement("div");
+ el.className="toast"+(error?" error":"");el.textContent=message;
+ $("toastWrap").append(el);setTimeout(()=>el.remove(),3500);
+}
+function makeId(){
+ return"CP-"+[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+}
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open(DB_NAME,DB_VERSION);
+  req.onupgradeneeded=()=>{
+   const database=req.result;
+   const students=database.createObjectStore(STUDENTS,{keyPath:"passId"});
+   students.createIndex("usnWorkshop",["usnKey","workshopId"],{unique:true});
+   students.createIndex("workshopId","workshopId");
+   const events=database.createObjectStore(EVENTS,{keyPath:"eventId"});
+   events.createIndex("syncStatus","syncStatus");
+  };
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+}
+function transactionDone(tx){
+ return new Promise((resolve,reject)=>{
+  tx.oncomplete=resolve;
+  tx.onabort=tx.onerror=()=>reject(tx.error||new Error("Transaction failed"));
+ });
+}
+function getAll(storeName){
+ return new Promise((resolve,reject)=>{
+  const req=db.transaction(storeName).objectStore(storeName).getAll();
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+}
+function setPage(name){
+ document.querySelectorAll(".page").forEach(el=>el.classList.toggle("active",el.id==="page-"+name));
+ document.querySelectorAll("#nav [data-page]").forEach(el=>el.classList.toggle("active",el.dataset.page===name));
+ const titles={dashboard:"Dashboard",register:"Student registration",checkin:"QR check-in",students:"Student management",workshops:"Workshop management",admin:"Admin & Data"};
+ $("pageTitle").textContent=titles[name]||"Dashboard";
+}
+function renderOptions(){
+ $("workshop").innerHTML='<option value="">Select a workshop</option>'+WORKSHOPS.map(w=>`<option value="${esc(w.id)}">${esc(w.name)} · ${w.capacity} seats</option>`).join("");
+ $("filterWorkshop").innerHTML='<option value="">All workshops</option>'+WORKSHOPS.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join("");
+}
+function qrMarkup(student){
+ return `<div class="qr" id="qr-${esc(student.passId)}" aria-label="Scannable QR code for ${esc(student.passId)}"></div>`;
+}
+function drawQR(passId){
+ const host=$("qr-"+passId);
+ if(!host)return;
+ if(!window.QRCode){host.textContent="QR library unavailable";return}
+ host.replaceChildren();
+ new QRCode(host,{text:passId,width:150,height:150,correctLevel:QRCode.CorrectLevel.M});
+}
+function passMarkup(s){
+ return `<div class="pass"><div class="pass-head"><div class="pass-logo"><span>◆</span> CAMPUSPASS</div><span class="badge ${s.status==="CHECKED IN"?"green":"blue"}">${esc(s.status)}</span></div>
+ <div class="pass-workshop">${esc(workshopName(s.workshopId))}</div><div class="pass-name">${esc(s.name)}</div>
+ <div class="pass-data"><div><small>Student ID</small><strong>${esc(s.usn)}</strong></div><div><small>Department</small><strong>${esc(s.department)}</strong></div><div><small>Pass ID</small><strong>${esc(s.passId)}</strong></div><div><small>Registered</small><strong>${esc(dateText(s.registeredAt))}</strong></div></div>
+ ${qrMarkup(s)}<div class="pass-foot"><span>Present at workshop entrance</span><span class="badge blue">VALID PASS</span></div></div>`;
+}
+function showPass(s){
+ $("newPassCard").style.display="block";
+ $("newPassHost").innerHTML=passMarkup(s)+'<div class="form-actions"><button class="button" id="downloadPass">Download pass</button><button class="button primary" id="printPass">Print pass</button></div>';
+ drawQR(s.passId);setPage("register");$("newPassCard").scrollIntoView({behavior:"smooth"});
+}
+function showResult(type,title,detail,s){
+ const box=$("checkinResult");box.className="result show "+type;
+ box.innerHTML=`<div style="font-size:30px">${type==="success"?"✓":"×"}</div><h2>${esc(title)}</h2><div>${esc(detail)}</div>${s?`<p><strong>${esc(s.name)}</strong><br>${esc(workshopName(s.workshopId))} · ${esc(s.passId)}</p>`:""}`;
+}
+async function render(){
+ const ss=await getAll(STUDENTS),ee=await getAll(EVENTS);
+ const checked=ss.filter(s=>s.status==="CHECKED IN").length;
+ $("statStudents").textContent=ss.length;$("statPasses").textContent=ss.length;
+ $("statCheckins").textContent=checked;$("statRemaining").textContent=ss.length-checked;
+ const pending=ee.filter(e=>e.syncStatus==="pending").length;
+ $("pendingCount").textContent=pending+" pending";
+ $("syncStatus").textContent=pending?`${pending} record(s) awaiting server acknowledgement.`:"No pending records.";
+ $("dashboardWorkshops").innerHTML=WORKSHOPS.map(w=>{
+  const list=ss.filter(s=>s.workshopId===w.id),pct=Math.min(100,list.length/w.capacity*100);
+  return `<div class="workshop-row"><div class="workshop-title"><strong>${esc(w.name)}</strong><span>${list.length}/${w.capacity}</span></div><div class="track"><div class="fill" style="width:${pct}%"></div></div><div class="workshop-foot"><span>${w.capacity-list.length} seats left</span><span>${list.filter(s=>s.status==="CHECKED IN").length} checked in</span></div></div>`;
+ }).join("");
+ const map=new Map(ss.map(s=>[s.passId,s]));
+ $("recentActivity").innerHTML=ee.length?[...ee].sort((a,b)=>b.checkedAt.localeCompare(a.checkedAt)).slice(0,5).map(e=>`<div class="activity-row"><span class="activity-icon">✓</span><div><strong>${esc(map.get(e.passId)?.name||e.passId)}</strong><small>${esc(workshopName(e.workshopId))} · ${esc(dateText(e.checkedAt))}</small></div></div>`).join(""):'<div class="empty">No check-ins yet.</div>';
+ const q=$("studentSearch").value.trim().toLowerCase(),wf=$("filterWorkshop").value,sf=$("filterStatus").value;
+ const filtered=ss.filter(s=>(!q||s.name.toLowerCase().includes(q)||s.usn.toLowerCase().includes(q))&&(!wf||s.workshopId===wf)&&(!sf||s.status===sf));
+ $("studentsTable").innerHTML=filtered.length?filtered.map(s=>`<tr><td><strong>${esc(s.name)}</strong><br><span class="muted">${esc(s.email)}</span></td><td>${esc(s.usn)}</td><td>${esc(workshopName(s.workshopId))}</td><td><span class="badge ${s.status==="CHECKED IN"?"green":"yellow"}">${esc(s.status)}</span></td><td><button class="button view-pass" data-id="${esc(s.passId)}">View pass</button> <button class="button danger delete-student" data-id="${esc(s.passId)}">Delete</button></td></tr>`).join(""):'<tr><td colspan="5" class="empty">No matching students.</td></tr>';
+ $("workshopCards").innerHTML=WORKSHOPS.map(w=>{const list=ss.filter(s=>s.workshopId===w.id);return`<article class="card"><div class="section-head"><h2>${esc(w.name)}</h2><span class="badge blue">${list.length}/${w.capacity}</span></div><div class="stat-value">${Math.max(0,w.capacity-list.length)}</div><div class="muted small">Seats available · ${list.filter(s=>s.status==="CHECKED IN").length} checked in</div></article>`}).join("");
+ $("eventsTable").innerHTML=ee.length?[...ee].sort((a,b)=>b.checkedAt.localeCompare(a.checkedAt)).map(e=>`<tr><td>${esc(dateText(e.checkedAt))}</td><td>${esc(map.get(e.passId)?.name||e.passId)}<br><span class="muted">${esc(e.passId)}</span></td><td>${esc(workshopName(e.workshopId))}</td><td>${esc(e.source)}</td><td><span class="badge ${e.syncStatus==="synced"?"green":"yellow"}">${esc(e.syncStatus)}</span></td></tr>`).join(""):'<tr><td colspan="5" class="empty">No check-in history.</td></tr>';
+ const selected=$("workshop").value,w=workshop(selected),count=ss.filter(s=>s.workshopId===selected).length;
+ $("capacityHint").textContent=w?`${count} registered · ${Math.max(0,w.capacity-count)} seats available`:"125 seats per workshop.";
+}
+async function registerStudent(e){
+ e.preventDefault();
+ const form=e.currentTarget; // keep a reference: e.currentTarget is null after an await
+ const workshopId=$("workshop").value,w=workshop(workshopId),usn=$("usn").value.trim();
+ if(!w)return notify("Choose a workshop.",true);
+ const tx=db.transaction(STUDENTS,"readwrite"),store=tx.objectStore(STUDENTS);
+ const existing=store.index("usnWorkshop").get([usn.toLowerCase(),workshopId]);
+ const countReq=store.index("workshopId").count(workshopId);
+ let duplicate=false,full=false;
+ existing.onsuccess=()=>{duplicate=!!existing.result};
+ countReq.onsuccess=()=>{full=countReq.result>=w.capacity};
+ await Promise.all([
+  new Promise((r,j)=>{existing.onsuccess=()=>{duplicate=!!existing.result;r()};existing.onerror=()=>j(existing.error)}),
+  new Promise((r,j)=>{countReq.onsuccess=()=>{full=countReq.result>=w.capacity;r()};countReq.onerror=()=>j(countReq.error)})
+ ]);
+ if(duplicate||full){tx.abort();return notify(duplicate?"Already registered for this workshop.":"Workshop is full.",true)}
+ const s={passId:makeId(),name:$("name").value.trim(),usn,usnKey:usn.toLowerCase(),email:$("email").value.trim(),department:$("department").value.trim(),workshopId,status:"REGISTERED",registeredAt:new Date().toISOString(),checkedAt:null};
+ store.add(s);
+ try{await transactionDone(tx);form.reset();await render();showPass(s);notify("Registration saved locally.");}
+ catch(err){notify(err.name==="ConstraintError"?"Duplicate registration.":"Could not save registration.",true)}
+}
+async function checkIn(raw,source="manual"){
+ const passId=String(raw||"").trim().toUpperCase();
+ const tx=db.transaction([STUDENTS,EVENTS],"readwrite"),students=db.transaction?tx.objectStore(STUDENTS):null,events=tx.objectStore(EVENTS);
+ const req=students.get(passId);let outcome="pending",found=null;
+ req.onsuccess=()=>{
+  found=req.result;
+  if(!found){outcome="missing";tx.abort();return}
+  if(found.status==="CHECKED IN"){outcome="duplicate";tx.abort();return}
+  found.status="CHECKED IN";found.checkedAt=new Date().toISOString();
+  students.put(found);
+  events.add({eventId:crypto.randomUUID(),passId,workshopId:found.workshopId,checkedAt:found.checkedAt,source,syncStatus:"pending"});
+ };
+ try{
+  await transactionDone(tx);
+  showResult("success","CHECKED IN","Saved locally. Synchronization is pending.",found);
+  await render();
+ }catch{
+  if(outcome==="duplicate")showResult("error","DUPLICATE BLOCKED","Already checked in on this device.",found);
+  else if(outcome==="missing")showResult("error","PASS NOT FOUND","No matching pass on this device.");
+  else showResult("error","CHECK-IN FAILED","Local transaction did not complete.");
+ }
+}
+async function syncPending(){
+ const base=$("backendUrl").value.trim().replace(/\/+$/,"");
+ if(!base)return notify("Enter a backend URL first.",true);
+ let acknowledged=0;
+ for(const event of (await getAll(EVENTS)).filter(x=>x.syncStatus==="pending")){
+  try{
+   const response=await fetch(base+"/api/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({event})});
+   if(!response.ok)continue;
+   const ack=await response.json();
+   if(ack.acknowledged!==true||ack.eventId!==event.eventId)continue;
+   const tx=db.transaction(EVENTS,"readwrite"),store=tx.objectStore(EVENTS);
+   const saved=await new Promise((resolve,reject)=>{const r=store.get(event.eventId);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+   if(saved){saved.syncStatus="synced";saved.acknowledgedAt=ack.acknowledgedAt||new Date().toISOString();store.put(saved)}
+   await transactionDone(tx);acknowledged++;
+  }catch{/* Keep pending unless server acknowledgement is verified. */}
+ }
+ await render();
+ notify(acknowledged?`Server acknowledged ${acknowledged} record(s).`:"No acknowledgement received; records remain pending.",!acknowledged);
+}
+async function askAssistant(){
+ const base=$("backendUrl").value.trim().replace(/\/+$/,""),question=$("aiQuestion").value.trim();
+ if(!base||!question)return notify("Enter a backend URL and question.",true);
+ $("assistantAnswer").textContent="Waiting for secure backend…";
+ try{const response=await fetch(base+"/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question})});const data=await response.json();if(!response.ok||!data.answer)throw Error();$("assistantAnswer").textContent=data.answer}
+ catch{$("assistantAnswer").textContent="Assistant unavailable. No API key is stored in this page."}
+}
+async function exportCSV(){
+ const ss=await getAll(STUDENTS),rows=[["Name","Student ID","Email","Department","Workshop","Pass ID","Status"],...ss.map(s=>[s.name,s.usn,s.email,s.department,workshopName(s.workshopId),s.passId,s.status])];
+ const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");
+ a.href=url;a.download="campuspass-students.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function boot(){
+ db=await openDB();renderOptions();
+ $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b)setPage(b.dataset.page)});
+ document.addEventListener("click",async e=>{
+  const go=e.target.closest("[data-goto]");if(go)setPage(go.dataset.goto);
+  const view=e.target.closest(".view-pass");if(view){const s=(await getAll(STUDENTS)).find(x=>x.passId===view.dataset.id);if(s)showPass(s)}
+  const del=e.target.closest(".delete-student");if(del&&confirm("Delete this registration?")){const tx=db.transaction(STUDENTS,"readwrite");tx.objectStore(STUDENTS).delete(del.dataset.id);await transactionDone(tx);await render()}
+  if(e.target.closest("#printPass")){$("printArea").innerHTML=$("newPassHost").querySelector(".pass")?.outerHTML||"";window.print()}
+  if(e.target.closest("#downloadPass")){const pass=$("newPassHost").querySelector(".pass");if(!pass)return;const url=URL.createObjectURL(new Blob(["<!doctype html><meta charset=utf-8><title>CAMPUSPASS</title>",pass.outerHTML],{type:"text/html"}));const a=document.createElement("a");a.href=url;a.download="campuspass.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+ });
+ $("registrationForm").addEventListener("submit",registerStudent);
+ $("workshop").addEventListener("change",render);
+ ["studentSearch","filterWorkshop","filterStatus"].forEach(id=>$(id).addEventListener(id==="studentSearch"?"input":"change",render));
+ $("manualForm").addEventListener("submit",e=>{e.preventDefault();checkIn($("manualPassId").value)});
+ $("startScanner").addEventListener("click",async()=>{
+  if(!window.Html5Qrcode)return notify("Camera scanner library failed to load.",true);
+  try{scanner=new Html5Qrcode("reader");await scanner.start({facingMode:"environment"},{fps:10,qrbox:220},text=>{if(text===lastScan)return;lastScan=text;checkIn(text,"camera");setTimeout(()=>lastScan="",2000)});$("startScanner").disabled=true;$("stopScanner").disabled=false}
+  catch{notify("Camera unavailable. Use HTTPS/localhost or enter pass ID manually.",true)}
+ });
+ $("stopScanner").addEventListener("click",async()=>{if(scanner){try{await scanner.stop()}catch{}scanner=null}$("startScanner").disabled=false;$("stopScanner").disabled=true});
+ $("exportStudents").addEventListener("click",exportCSV);$("adminExport").addEventListener("click",exportCSV);
+ $("syncNow").addEventListener("click",syncPending);$("askAssistant").addEventListener("click",askAssistant);
+ $("resetData").addEventListener("click",async()=>{if(!confirm("Permanently delete local records?"))return;const tx=db.transaction([STUDENTS,EVENTS],"readwrite");tx.objectStore(STUDENTS).clear();tx.objectStore(EVENTS).clear();await transactionDone(tx);await render();notify("Local data cleared.")});
+ const updateNetwork=()=>{$("networkText").textContent=navigator.onLine?"Online":"Offline";$("networkDot").classList.toggle("off",!navigator.onLine)};
+ addEventListener("online",updateNetwork);addEventListener("offline",updateNetwork);updateNetwork();
+ await render();
+}
+boot().catch(error=>{console.error(error);notify("App initialization failed. Use a modern browser and serve over localhost.",true)});
+</script>
+</body>
+</html>
